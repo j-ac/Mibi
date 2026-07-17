@@ -1,0 +1,15 @@
+[package]
+name = "nabi"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+
+[features]
+# Enables std::ops::{Add,Sub} for Mibi, backed by saturating semantics
+# (clamps to Mibi::MAX/MIN on overflow, same behavior in debug and release).
+# Mul/Div will follow once implemented.
+ops = []
+
+[lints.clippy]
+trivially_copy_pass_by_ref = "warn"
