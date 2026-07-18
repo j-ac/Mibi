@@ -1,6 +1,6 @@
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 /// A fixed-point numerical representation with a granularity of 2^-20
 /// The name Mibi comes from Micro (2^-20 is approximately 1 / million) and the binary affix -bi used in terms such as Mebibyte.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Mibi(i64);
 
 impl Mibi {
@@ -29,6 +29,7 @@ impl Mibi {
         Self(clamped as i64)
     }
 
+    // === ADDITION ===
     #[must_use]
     #[inline]
     /// Adds two 'Mibi' values, saturating to `Mibi::MAX` if the result overflows.
@@ -38,7 +39,7 @@ impl Mibi {
 
     #[inline]
     pub fn saturating_add_assign(&mut self, other: Self) {
-        self.0 = self.0.saturating_add(other.0);
+        *self = self.saturating_add(other);
     }
 
     #[must_use]
@@ -55,6 +56,7 @@ impl Mibi {
         self.0.checked_add(other.0).map(Self)
     }
 
+    // === SUBTRACTION ===
     #[must_use]
     #[inline]
     /// Adds two 'Mibi' values, saturating to `Mibi::MIN` if the result overflows.
@@ -64,7 +66,7 @@ impl Mibi {
 
     #[inline]
     pub fn saturating_sub_assign(&mut self, other: Self) {
-        self.0 = self.0.saturating_sub(other.0);
+        *self = self.saturating_sub(other);
     }
 
     #[must_use]
@@ -78,6 +80,59 @@ impl Mibi {
     #[inline]
     pub fn checked_sub(self, other: Self) -> Option<Self> {
         self.0.checked_sub(other.0).map(Self)
+    }
+
+    // === MULTIPLICATION ===
+    #[must_use]
+    #[inline]
+    /// Multiplies two `Mibi` values, saturating to `Mibi::MAX`/`Mibi::MIN` if the result overflows.
+    pub fn saturating_mul(self, other: Self) -> Self {
+        let product = self.0 as i128 * other.0 as i128;
+        Self(round_shift_20(product).clamp(Self::MIN.0 as i128, Self::MAX.0 as i128) as i64)
+    }
+
+    #[inline]
+    pub fn saturating_mul_assign(&mut self, other: Self) {
+        *self = self.saturating_mul(other);
+    }
+
+    #[must_use]
+    #[inline]
+    /// Multiplies two `Mibi` values, panicking if the result overflows.
+    pub fn strict_mul(self, other: Self) -> Self {
+        self.checked_mul(other)
+            .expect("attempt to multiply with overflow")
+    }
+
+    #[must_use]
+    #[inline]
+    /// Multiplies two `Mibi` values, returning `None` if the result overflows.
+    pub fn checked_mul(self, other: Self) -> Option<Self> {
+        let product = self.0 as i128 * other.0 as i128;
+        let rounded = round_shift_20(product);
+        if (Self::MIN.0 as i128..=Self::MAX.0 as i128).contains(&rounded) {
+            Some(Mibi(rounded as i64))
+        } else {
+            None
+        }
+    }
+}
+
+/// Rescales a raw multiplication product back down to `Mibi`'s 2^-20 granularity.
+///
+/// Multiplying two `Mibi` raw values (each already scaled by 2^20) yields a
+/// product scaled by 2^40; this divides that back down by 2^20, rounding to
+/// the nearest integer with ties rounding away from zero (matching `from_f64`).
+///
+/// Returns an unclamped `i128` - callers are responsible for checking the
+/// result fits in `i64::MIN..=i64::MAX` before recasting it. Not sound for
+/// `value == i128::MIN` (negating it overflows);
+fn round_shift_20(value: i128) -> i128 {
+    const HALF: i128 = 1 << 19; // half of 2^20, added before shifting to round to nearest
+    if value >= 0 {
+        (value + HALF) >> 20
+    } else {
+        -((-value + HALF) >> 20)
     }
 }
 
@@ -133,5 +188,22 @@ impl std::ops::SubAssign for Mibi {
     #[inline]
     fn sub_assign(&mut self, other: Self) {
         self.saturating_sub_assign(other);
+    }
+}
+
+#[cfg(feature = "ops")]
+impl std::ops::Mul for Mibi {
+    type Output = Self;
+    #[inline]
+    fn mul(self, other: Self) -> Self {
+        self.saturating_mul(other)
+    }
+}
+
+#[cfg(feature = "ops")]
+impl std::ops::MulAssign for Mibi {
+    #[inline]
+    fn mul_assign(&mut self, other: Self) {
+        self.saturating_mul_assign(other);
     }
 }
