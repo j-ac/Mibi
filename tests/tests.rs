@@ -359,6 +359,106 @@ fn checked_mul_some_at_exact_max_boundary() {
     assert_eq!(Mibi::MIN.checked_mul(one), Some(Mibi::MIN));
 }
 
+// === SQUARE ROOT ===
+
+#[test]
+fn checked_sqrt_zero() {
+    let zero = Mibi::from_f64(0.0);
+    assert_eq!(zero.checked_sqrt(), Some(zero));
+}
+
+#[test]
+fn checked_sqrt_perfect_squares() {
+    assert_eq!(
+        Mibi::from_f64(4.0).checked_sqrt(),
+        Some(Mibi::from_f64(2.0))
+    );
+    assert_eq!(
+        Mibi::from_f64(9.0).checked_sqrt(),
+        Some(Mibi::from_f64(3.0))
+    );
+    assert_eq!(
+        Mibi::from_f64(0.25).checked_sqrt(),
+        Some(Mibi::from_f64(0.5))
+    );
+}
+
+#[test]
+fn checked_sqrt_intermediary_value_is_floor_of_true_root() {
+    // 2.0 isn't a perfect square, so the result should be the largest r
+    // such that r*r <= 2.0, and the next raw unit up should overshoot it.
+    let value = Mibi::from_f64(2.0);
+    let root = value.checked_sqrt().unwrap();
+    assert!(root.saturating_mul(root) <= value);
+    let next = root.saturating_add(Mibi::EPSILON);
+    assert!(next.saturating_mul(next) > value);
+}
+
+#[test]
+fn checked_sqrt_of_max_squares_back_to_at_most_max() {
+    let root = Mibi::MAX.checked_sqrt().unwrap();
+    assert!(root > Mibi::from_f64(0.0));
+    assert!(root.saturating_mul(root) <= Mibi::MAX);
+    let next = root.saturating_add(Mibi::EPSILON);
+    // The next raw unit up must genuinely overflow i64 when squared, not just
+    // saturate to MAX - checked_mul (unlike saturating_mul) reports that as None.
+    assert!(next.checked_mul(next).is_none());
+}
+
+#[test]
+fn checked_sqrt_none_for_negative_values() {
+    assert_eq!(Mibi::MIN.checked_sqrt(), None);
+    assert_eq!(Mibi::from_f64(-4.0).checked_sqrt(), None);
+    assert_eq!(
+        Mibi::from_f64(0.0)
+            .saturating_sub(Mibi::EPSILON)
+            .checked_sqrt(),
+        None
+    );
+}
+
+#[test]
+fn strict_sqrt_perfect_square() {
+    assert_eq!(Mibi::from_f64(4.0).strict_sqrt(), Mibi::from_f64(2.0));
+}
+
+#[test]
+#[should_panic]
+fn strict_sqrt_panics_on_negative() {
+    let _ = Mibi::from_f64(-4.0).strict_sqrt();
+}
+
+#[test]
+#[should_panic]
+fn strict_sqrt_panics_on_min() {
+    let _ = Mibi::MIN.strict_sqrt();
+}
+
+#[test]
+fn strict_sqrt_assign_matches_strict_sqrt() {
+    let mut a = Mibi::from_f64(4.0);
+    a.strict_sqrt_assign();
+    assert_eq!(a, Mibi::from_f64(2.0));
+
+    let mut zero = Mibi::from_f64(0.0);
+    zero.strict_sqrt_assign();
+    assert_eq!(zero, Mibi::from_f64(0.0));
+}
+
+#[test]
+#[should_panic]
+fn strict_sqrt_assign_panics_on_negative() {
+    let mut a = Mibi::from_f64(-4.0);
+    a.strict_sqrt_assign();
+}
+
+#[test]
+#[should_panic]
+fn strict_sqrt_assign_panics_on_min() {
+    let mut a = Mibi::MIN;
+    a.strict_sqrt_assign();
+}
+
 // === From<Mibi> for f64 ===
 
 #[test]

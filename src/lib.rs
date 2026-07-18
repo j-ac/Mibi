@@ -116,6 +116,32 @@ impl Mibi {
             None
         }
     }
+
+    // === SQUARE ROOT ===
+    #[must_use]
+    #[inline]
+    /// Takes the square root of a `Mibi` value, returning `None` if it is negative.
+    pub fn checked_sqrt(self) -> Option<Self> {
+        if self.0 < 0 {
+            return None;
+        }
+        let scaled = (self.0 as u128) << 20;
+        Some(Self(scaled.isqrt() as i64))
+    }
+
+    #[must_use]
+    #[inline]
+    /// Takes the square root of a `Mibi` value, panicking if it is negative.
+    pub fn strict_sqrt(self) -> Self {
+        self.checked_sqrt()
+            .expect("argument of integer square root cannot be negative")
+    }
+
+    #[inline]
+    /// Takes the square root of a `Mibi` value in place, panicking if it is negative.
+    pub fn strict_sqrt_assign(&mut self) {
+        *self = self.strict_sqrt();
+    }
 }
 
 /// Rescales a raw multiplication product back down to `Mibi`'s 2^-20 granularity.
