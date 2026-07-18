@@ -383,3 +383,66 @@ fn debug_and_display_zero() {
     assert_eq!(format!("{}", zero), "0");
     assert_eq!(format!("{:?}", zero), "0");
 }
+
+mod ops_tests {
+    use nabi::Mibi;
+
+    #[test]
+    fn add_matches_saturating_add() {
+        let a = Mibi::from_f64(2.0);
+        let b = Mibi::from_f64(3.5);
+        assert_eq!(a + b, a.saturating_add(b));
+        assert_eq!(Mibi::MAX + Mibi::EPSILON, Mibi::MAX);
+    }
+
+    #[test]
+    fn sub_matches_saturating_sub() {
+        let a = Mibi::from_f64(5.5);
+        let b = Mibi::from_f64(2.0);
+        assert_eq!(a - b, a.saturating_sub(b));
+        assert_eq!(Mibi::MIN - Mibi::EPSILON, Mibi::MIN);
+    }
+
+    #[test]
+    fn mul_matches_saturating_mul() {
+        let a = Mibi::from_f64(2.0);
+        let b = Mibi::from_f64(3.0);
+        assert_eq!(a * b, a.saturating_mul(b));
+        assert_eq!(Mibi::MAX * Mibi::MAX, Mibi::MAX);
+    }
+
+    #[test]
+    fn add_assign_matches_saturating_add_assign() {
+        let mut a = Mibi::from_f64(2.0);
+        let mut b = a;
+        a += Mibi::from_f64(3.5);
+        b.saturating_add_assign(Mibi::from_f64(3.5));
+        assert_eq!(a, b);
+    }
+
+    #[test]
+    fn sub_assign_matches_saturating_sub_assign() {
+        let mut a = Mibi::from_f64(5.5);
+        let mut b = a;
+        a -= Mibi::from_f64(2.0);
+        b.saturating_sub_assign(Mibi::from_f64(2.0));
+        assert_eq!(a, b);
+    }
+
+    #[test]
+    fn mul_assign_matches_saturating_mul_assign() {
+        let mut a = Mibi::from_f64(2.0);
+        let mut b = a;
+        a *= Mibi::from_f64(3.0);
+        b.saturating_mul_assign(Mibi::from_f64(3.0));
+        assert_eq!(a, b);
+    }
+
+    #[test]
+    fn zero_is_identity_for_add_and_mul() {
+        let zero = Mibi::from_f64(0.0);
+        let one = Mibi::from_f64(1.0);
+        assert_eq!(Mibi::MAX + zero, Mibi::MAX);
+        assert_eq!(Mibi::MAX * one, Mibi::MAX);
+    }
+}

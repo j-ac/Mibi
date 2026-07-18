@@ -120,7 +120,7 @@ impl Mibi {
 
 /// Rescales a raw multiplication product back down to `Mibi`'s 2^-20 granularity.
 ///
-/// Multiplying two `Mibi` raw values (each already scaled by 2^20) yields a
+/// Multiplying two `Mibi` raw values (each already scaled by 2^20) yield a
 /// product scaled by 2^40; this divides that back down by 2^20, rounding to
 /// the nearest integer with ties rounding away from zero (matching `from_f64`).
 ///
@@ -157,7 +157,6 @@ impl std::fmt::Display for Mibi {
     }
 }
 
-#[cfg(feature = "ops")]
 impl std::ops::Add for Mibi {
     type Output = Self;
     #[inline]
@@ -166,7 +165,6 @@ impl std::ops::Add for Mibi {
     }
 }
 
-#[cfg(feature = "ops")]
 impl std::ops::Sub for Mibi {
     type Output = Self;
     #[inline]
@@ -175,7 +173,6 @@ impl std::ops::Sub for Mibi {
     }
 }
 
-#[cfg(feature = "ops")]
 impl std::ops::AddAssign for Mibi {
     #[inline]
     fn add_assign(&mut self, other: Self) {
@@ -183,7 +180,6 @@ impl std::ops::AddAssign for Mibi {
     }
 }
 
-#[cfg(feature = "ops")]
 impl std::ops::SubAssign for Mibi {
     #[inline]
     fn sub_assign(&mut self, other: Self) {
@@ -191,7 +187,6 @@ impl std::ops::SubAssign for Mibi {
     }
 }
 
-#[cfg(feature = "ops")]
 impl std::ops::Mul for Mibi {
     type Output = Self;
     #[inline]
@@ -200,7 +195,6 @@ impl std::ops::Mul for Mibi {
     }
 }
 
-#[cfg(feature = "ops")]
 impl std::ops::MulAssign for Mibi {
     #[inline]
     fn mul_assign(&mut self, other: Self) {
